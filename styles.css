@@ -1,0 +1,37 @@
+:root {
+  --bg: #060913;
+  --panel: #0d1424;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --cyan: #38bdf8;
+  --emerald: #10b981;
+  --rose: #f43f5e;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  padding: 20px;
+}
+header, main { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { margin-top: 0; }
+button, input, textarea, select {
+  font-family: inherit;
+  background: #090f1d;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--cyan); }
+textarea { width: 100%; min-height: 160px; font-family: var(--mono); font-size: 0.85rem; }
+pre, code { font-family: var(--mono); font-size: 0.82rem; word-break: break-all; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.badge-ok { color: var(--emerald); font-weight: 700; }
+.badge-err { color: var(--rose); font-weight: 700; }
