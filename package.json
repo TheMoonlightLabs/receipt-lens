@@ -1,0 +1,10 @@
+{
+  "name": "receipt-lens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ed25519 Arena & Compute-Wager canonical JSON verifier web app and Cloudflare Worker",
+  "scripts": {
+    "test": "node --test test/worker.test.mjs"
+  }
+}
