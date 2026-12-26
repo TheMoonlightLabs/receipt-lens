@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReceiptLens — Ed25519 Arena &amp; Wager Verifier</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="8" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.35"/>
+            <circle cx="14.5" cy="14.5" r="6.5" stroke="#34d399" stroke-width="2"/>
+            <path d="M19.5 19.5L25 25" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="14.5" cy="14.5" r="2" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>ReceiptLens</h1>
+            <span class="pill pill-subtle">Ed25519 · RFC 8032</span>
+          </div>
+          <p class="brand-subtitle">Ed25519 Arena &amp; Wager Verifier — Canonical JSON, SHA-256 &amp; Signature Anatomy</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="preset-group" role="group" aria-label="Sample presets">
+          <button type="button" class="btn btn-preset is-active" data-preset="arena">
+            Arena MatchReceipt
+          </button>
+          <button type="button" class="btn btn-preset" data-preset="wager">
+            Compute-Wager v2 Preimage
+          </button>
+          <button type="button" class="btn btn-preset" data-preset="nested">
+            Nested Canonical Test
+          </button>
+        </div>
+        <div class="action-group">
+          <button type="button" id="btn-generate-sign" class="btn btn-primary">
+            Generate &amp; Sign Keypair
+          </button>
+          <button type="button" id="btn-tamper" class="btn btn-ghost">
+            Tamper 1 Byte
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <!-- LEFT PANE: INPUT & KEY MATERIAL -->
+      <section class="pane pane-input" aria-label="Input payload and key material">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>1. Payload Editor</h2>
+              <p class="card-hint">Paste an Agent Arena receipt JSON, Compute-Wager v2 JSON, or custom payload.</p>
+            </div>
+            <div class="card-controls">
+              <span id="json-status-pill" class="pill pill-ok">Valid JSON</span>
+              <button type="button" id="btn-format-json" class="btn btn-xs">Format</button>
+            </div>
+          </div>
+
+          <div class="mode-bar" role="group" aria-label="Signing preimage mode">
+            <span class="mode-label">Preimage Mode:</span>
+            <button type="button" id="mode-canonical" class="mode-btn is-active" data-mode="canonical-json">
+              Canonical JSON
+            </button>
+            <button type="button" id="mode-wager-v2" class="mode-btn" data-mode="wager-v2">
+              Compute-Wager v2 (\n-delimited)
+            </button>
+          </div>
+
+          <div id="embedded-banner" class="notice-banner is-hidden" role="status">
+            <span>Detected embedded <code>signature</code> / key fields inside JSON payload.</span>
+            <button type="button" id="btn-extract-embedded" class="btn btn-xs btn-accent">
+              Extract &amp; Strip Signature
+            </button>
+          </div>
+
+          <div class="editor-wrap">
+            <textarea
+              id="payload-editor"
+              class="code-editor"
+              spellcheck="false"
+              autocomplete="off"
+              aria-label="JSON payload editor"
+            ></textarea>
+          </div>
+          <div id="json-error-msg" class="error-line is-hidden" role="alert"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>2. Ed25519 Key &amp; Signature Material</h2>
+              <p class="card-hint">Supports Base64, Base64URL, or raw Hex (32-byte pubkey, 64-byte signature).</p>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="pubkey-input">Ed25519 Public Key</label>
+              <span id="pubkey-meta" class="pill pill-subtle">32 B · Base64</span>
+            </div>
+            <input
+              id="pubkey-input"
+              type="text"
+              class="mono-input"
+              placeholder="Base64 (44 chars) or Hex (64 chars) Ed25519 public key"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="signature-input">Ed25519 Signature</label>
+              <span id="sig-meta" class="pill pill-subtle">64 B · Base64</span>
+            </div>
+            <textarea
+              id="signature-input"
+              rows="2"
+              class="mono-input mono-textarea"
+              placeholder="Base64 (88 chars) or Hex (128 chars) Ed25519 signature"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+          </div>
+        </article>
+
+        <article class="card card-compact">
+          <div class="card-header">
+            <div>
+              <h2>3. Optional Worker Endpoint Parity</h2>
+              <p class="card-hint">Cross-check local Web Crypto results against <code>worker.js</code> API.</p>
+            </div>
+            <span id="worker-health-pill" class="pill pill-subtle">Not Connected</span>
+          </div>
+
+          <div class="worker-row">
+            <input
+              id="worker-url-input"
+              type="url"
+              class="mono-input"
+              placeholder="http://127.0.0.1:8787"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-ping-worker" class="btn btn-xs">Ping /health</button>
+            <button type="button" id="btn-verify-worker" class="btn btn-xs btn-primary">Verify via Worker</button>
+          </div>
+          <div id="worker-result-box" class="worker-result is-hidden"></div>
+        </article>
+      </section>
+
+      <!-- RIGHT PANE: VERIFICATION VERDICT & SIGNATURE ANATOMY -->
+      <section class="pane pane-inspector" aria-label="Cryptographic verification and signature anatomy">
+        <article id="verdict-banner" class="verdict-card status-idle" aria-live="polite">
+          <div class="verdict-main">
+            <div id="verdict-icon" class="verdict-icon" aria-hidden="true"></div>
+            <div>
+              <div class="verdict-kicker">CRYPTOGRAPHIC VERIFICATION STATUS</div>
+              <h2 id="verdict-title">Initializing Verifier...</h2>
+              <p id="verdict-detail" class="verdict-detail">Preparing Web Crypto Ed25519 engine.</p>
+            </div>
+          </div>
+          <div class="verdict-chips">
+            <span class="chip">Alg: <strong>Ed25519</strong></span>
+            <span class="chip">Hash: <strong>SHA-256</strong></span>
+            <span class="chip">Engine: <strong id="chip-engine">Web Crypto</strong></span>
+            <span class="chip">Time: <strong id="chip-timing">—</strong></span>
+          </div>
+        </article>
+
+        <div class="anatomy-stack">
+          <div class="anatomy-header">
+            <h3>Visual Signature Anatomy</h3>
+            <span class="pill pill-subtle">4-Stage Verification Pipeline</span>
+          </div>
+
+          <!-- Stage 1: Header -->
+          <article class="anatomy-card">
+            <div class="anatomy-stage-head">
+              <div class="stage-title">
+                <span class="stage-index">01</span>
+                <div>
+                  <h4>Header &amp; Envelope Context</h4>
+                  <p>Detected protocol schema, issuer/contract metadata, and signing domain</p>
+                </div>
+              </div>
+              <span id="anatomy-schema-badge" class="pill pill-info">Canonical JSON</span>
+            </div>
+            <dl id="anatomy-header-kv" class="kv-grid"></dl>
+          </article>
+
+          <!-- Stage 2: Canonical Payload & SHA-256 -->
+          <article class="anatomy-card">
+            <div class="anatomy-stage-head">
+              <div class="stage-title">
+                <span class="stage-index">02</span>
+                <div>
+                  <h4>Canonical Payload &amp; SHA-256 Digest</h4>
+                  <p id="canonical-subtitle">Recursively key-sorted compact JSON (UTF-8 encoded)</p>
+                </div>
+              </div>
+              <div class="stage-actions">
+                <span id="canonical-bytes-pill" class="pill pill-subtle">0 bytes</span>
+                <button type="button" id="btn-copy-canonical" class="btn btn-xs">Copy</button>
+              </div>
+            </div>
+
+            <pre id="canonical-output" class="code-box"></pre>
+
+            <div class="digest-block">
+              <div class="digest-head">
+                <span class="digest-label">SHA-256 Digest (Hex)</span>
+                <button type="button" id="btn-copy-sha256" class="btn btn-xs">Copy Hex</button>
+              </div>
+              <div id="sha256-segments" class="hex-segments"></div>
+            </div>
+          </article>
+
+          <!-- Stage 3: Ed25519 Public Key -->
+          <article class="anatomy-card">
+            <div class="anatomy-stage-head">
+              <div class="stage-title">
+                <span class="stage-index">03</span>
+                <div>
+                  <h4>Ed25519 Public Key (32 Bytes)</h4>
+                  <p>Curve25519 compressed Edwards point <code>A</code></p>
+                </div>
+              </div>
+              <div class="stage-actions">
+                <span id="pubkey-fingerprint" class="pill pill-subtle">fp: —</span>
+                <button type="button" id="btn-copy-pubkey-hex" class="btn btn-xs">Copy Hex</button>
+              </div>
+            </div>
+
+            <div id="pubkey-hex-grid" class="byte-grid"></div>
+            <div class="sub-readout">
+              <span class="sub-label">Base64:</span>
+              <code id="pubkey-norm-b64" class="sub-code">—</code>
+            </div>
+          </article>
+
+          <!-- Stage 4: Signature R || S & Verdict -->
+          <article class="anatomy-card">
+            <div class="anatomy-stage-head">
+              <div class="stage-title">
+                <span class="stage-index">04</span>
+                <div>
+                  <h4>Signature Breakdown (64 Bytes = R ∥ S)</h4>
+                  <p>32-byte commitment point <code>R</code> + 32-byte scalar <code>S</code></p>
+                </div>
+              </div>
+              <span id="anatomy-sig-badge" class="pill pill-subtle">Pending</span>
+            </div>
+
+            <div class="rs-grid">
+              <div class="rs-box">
+                <div class="rs-title">R (Bytes 0..31 · Commitment Point)</div>
+                <code id="sig-r-hex" class="rs-hex">—</code>
+              </div>
+              <div class="rs-box">
+                <div class="rs-title">S (Bytes 32..63 · Scalar)</div>
+                <code id="sig-s-hex" class="rs-hex">—</code>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
